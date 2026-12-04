@@ -1,11 +1,9 @@
 import { useParams } from "@solidjs/router"
 import { createMemo } from "solid-js"
-import { createStore } from "solid-js/store"
 import { useLayout } from "@/shell/state/layout"
 import { SessionRouteKey, SessionStateKey } from "@/runtime/server/scope"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { useServerSDK } from "@/runtime/server/client"
-import { useGlobal } from "@/runtime/server/runtime"
 import { base64Encode } from "@opencode/util/encode"
 import { ServerConnection } from "@/runtime/server/registry"
 import { tabKey, useTabs, type SessionTab } from "@/shell/tabs/tabs"
@@ -22,19 +20,26 @@ const useSessionKey = () => {
   return { params, sessionKey, workspaceKey }
 }
 
-// Inbox sessions do not have shell tabs, so their side-region state is shared by the layout hooks that render the
-// session and its header toggle instead of being stored in the shell tab registry.
-const [routeRegions, setRouteRegions] = createStore<Record<string, { sideOpened?: boolean }>>({})
-
 export const useSessionLayout = () => {
   const layout = useLayout()
   const tabs = useTabs()
   const { params, sessionKey, workspaceKey } = useSessionKey()
   const serverSDK = useServerSDK()
-  const global = useGlobal()
   const location = useWorkspaceLocation()
 
-  const routeTab = createMemo<SessionTab | undefined>(() => {
+  const currentTab = createMemo(() => {
+    if (!params.id) return
+
+    return tabs.sessionTab(ServerConnection.key(serverSDK.server), params.id)
+  })
+
+  // Inbox sessions do not have shell tabs. Use a route-derived descriptor only for pane state; it is never exposed as
+  // a shell-tab identity or added to the tab list.
+  const regionTab = createMemo<SessionTab | undefined>(() => {
+    const tab = currentTab()
+
+    if (tab?.type === "session") return tab
+
     if (!params.id) return
 
     return {
@@ -43,56 +48,6 @@ export const useSessionLayout = () => {
       sessionId: params.id,
     }
   })
-
-  const currentTab = createMemo<SessionTab | undefined>(() => {
-    if (!params.id) return
-
-    const server = ServerConnection.key(serverSDK.server)
-    const direct = tabs.sessionTab(server, params.id)
-
-    if (direct?.type === "session") return direct
-
-    // Child routes can be represented by their root tab, which keeps one panel strip for the family.
-    const context = global.serverCtx(server)
-    const parentID = context?.data.session.get(params.id)?.parentID
-    const ancestor = parentID ? context?.data.session.root(params.id) : undefined
-
-    const parentTab = ancestor
-      ? tabs.sessionTab(server, ancestor)
-      : parentID
-        ? tabs.sessionTab(server, parentID)
-        : undefined
-
-    return parentTab?.type === "session" ? parentTab : undefined
-  })
-
-  const routeRegionKey = createMemo(() => {
-    const tab = routeTab()
-
-    return tab && tabKey(tab)
-  })
-
-  const sideOpened = () => {
-    const tab = currentTab()
-    const key = routeRegionKey()
-
-    return tab ? tabs.region(tab, "side") : key ? (routeRegions[key]?.sideOpened ?? false) : false
-  }
-
-  const setSideOpened = (opened: boolean) => {
-    const tab = currentTab()
-    const key = routeRegionKey()
-
-    if (tab) {
-      tabs.setRegion(tab, "side", opened)
-
-      return
-    }
-
-    if (!key) return
-    if (routeRegions[key]) setRouteRegions(key, "sideOpened", opened)
-    else setRouteRegions(key, { sideOpened: opened })
-  }
 
   const panelKey = createMemo(() => {
     const tab = currentTab()
@@ -105,17 +60,17 @@ export const useSessionLayout = () => {
   })
 
   const regions = {
-    sideOpened,
-    setSideOpened,
+    sideOpened: () => tabs.region(regionTab(), "side"),
+    setSideOpened: (opened: boolean) => tabs.setRegion(regionTab(), "side", opened),
     // The bottom pane shows whenever it holds tabs until the user hides it.
-    bottomOpened: () => tabs.region(currentTab(), "bottom", true),
-    setBottomOpened: (opened: boolean) => tabs.setRegion(currentTab(), "bottom", opened),
-    sessionWidth: () => tabs.regionSize(currentTab(), "sessionWidth"),
-    setSessionWidth: (width: number) => tabs.setRegionSize(currentTab(), "sessionWidth", width),
-    bottomHeight: () => tabs.regionSize(currentTab(), "bottomHeight"),
-    setBottomHeight: (height: number) => tabs.setRegionSize(currentTab(), "bottomHeight", height),
-    splitRatio: () => tabs.regionSize(currentTab(), "splitRatio"),
-    setSplitRatio: (ratio: number) => tabs.setRegionSize(currentTab(), "splitRatio", ratio),
+    bottomOpened: () => tabs.region(regionTab(), "bottom", true),
+    setBottomOpened: (opened: boolean) => tabs.setRegion(regionTab(), "bottom", opened),
+    sessionWidth: () => tabs.regionSize(regionTab(), "sessionWidth"),
+    setSessionWidth: (width: number) => tabs.setRegionSize(regionTab(), "sessionWidth", width),
+    bottomHeight: () => tabs.regionSize(regionTab(), "bottomHeight"),
+    setBottomHeight: (height: number) => tabs.setRegionSize(regionTab(), "bottomHeight", height),
+    splitRatio: () => tabs.regionSize(regionTab(), "splitRatio"),
+    setSplitRatio: (ratio: number) => tabs.setRegionSize(regionTab(), "splitRatio", ratio),
   }
 
   return {

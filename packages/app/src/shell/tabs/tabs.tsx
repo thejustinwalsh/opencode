@@ -350,6 +350,15 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
 
       if (previewTab) keys.add(tabKey(previewTab))
 
+      // Session routes can be rendered without a shell tab (the inbox). Keep their pane key through hydration and
+      // cleanup so the layout can use the same region store without creating a synthetic shell tab.
+      const route = currentRoute()
+
+      const currentPaneKey =
+        route.type === "session"
+          ? tabKey({ type: "session", server: route.server, sessionId: route.sessionId })
+          : undefined
+
       for (const key of Object.keys(info)) {
         if (!keys.has(key)) removeInfo(key)
       }
@@ -357,7 +366,7 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
       if (!regionsReady()) return
 
       for (const key of Object.keys(regions)) {
-        if (!keys.has(key)) removeRegions(key)
+        if (!keys.has(key) && key !== currentPaneKey) removeRegions(key)
       }
     })
 

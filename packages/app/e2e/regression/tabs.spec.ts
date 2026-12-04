@@ -2449,7 +2449,7 @@ test("the inbox opens sessions without tabs and ignores the tab shortcuts", asyn
   await expectPath(page, sessionHref(b.id))
   await expect(editor).toBeEditable()
 
-  // Inbox sessions intentionally have no shell tab, but the session header must still be able to open its panel.
+  // Inbox sessions have no shell tab, but the titlebar toggle still uses the persisted route pane state.
   const reviewToggle = page.getByRole("button", { name: "Toggle review", exact: true })
   await expect(reviewToggle).toHaveAttribute("aria-expanded", "false")
   await reviewToggle.click()
@@ -2469,6 +2469,29 @@ test("the inbox opens sessions without tabs and ignores the tab shortcuts", asyn
   await expect.poll(() => prompts).toEqual([b.id])
   await expect(page.locator('[data-timeline-row="UserMessage"]')).toContainText("Hello from the inbox")
   await expect.poll(storedTabs).toEqual([])
+})
+
+test("the inbox reaches an existing tab without creating another one when its panel opens", async ({ page }) => {
+  await mockWorkspace(page, {
+    name: "InboxExistingTab",
+    sessions: [a, b],
+    seed: { settings: { appearance: { tabLayout: "inbox" } }, tabs: [b.id] },
+  })
+  await page.goto("/")
+
+  const rows = page.locator('[data-slot="sidebar-inbox"] [data-slot="sidebar-inbox-item"]')
+
+  const storedTabs = async () =>
+    JSON.parse((await page.evaluate(() => localStorage.getItem("opencode.window.browser.dat:tabs"))) ?? "[]")
+
+  await rows.filter({ hasText: b.title }).click()
+  await expectPath(page, sessionHref(b.id))
+
+  const reviewToggle = page.getByRole("button", { name: "Toggle review", exact: true })
+  await expect(reviewToggle).toHaveAttribute("aria-expanded", "false")
+  await reviewToggle.click()
+  await expect(reviewToggle).toHaveAttribute("aria-expanded", "true")
+  await expect.poll(storedTabs).toHaveLength(1)
 })
 
 test("renaming an inbox card updates the same session on Home", async ({ page }) => {
