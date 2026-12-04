@@ -1,12 +1,14 @@
 import { useParams } from "@solidjs/router"
 import { createMemo } from "solid-js"
+import { createStore } from "solid-js/store"
 import { useLayout } from "@/shell/state/layout"
 import { SessionRouteKey, SessionStateKey } from "@/runtime/server/scope"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { useServerSDK } from "@/runtime/server/client"
+import { useGlobal } from "@/runtime/server/runtime"
 import { base64Encode } from "@opencode/util/encode"
 import { ServerConnection } from "@/runtime/server/registry"
-import { tabKey, useTabs } from "@/shell/tabs/tabs"
+import { tabKey, useTabs, type SessionTab } from "@/shell/tabs/tabs"
 
 const useSessionKey = () => {
   const params = useParams()
@@ -25,13 +27,67 @@ export const useSessionLayout = () => {
   const tabs = useTabs()
   const { params, sessionKey, workspaceKey } = useSessionKey()
   const serverSDK = useServerSDK()
+  const global = useGlobal()
   const location = useWorkspaceLocation()
+  const [routeRegions, setRouteRegions] = createStore<Record<string, { sideOpened?: boolean }>>({})
 
-  const currentTab = createMemo(() => {
+  const routeTab = createMemo<SessionTab | undefined>(() => {
     if (!params.id) return
 
-    return tabs.sessionTab(ServerConnection.key(serverSDK.server), params.id)
+    return {
+      type: "session",
+      server: ServerConnection.key(serverSDK.server),
+      sessionId: params.id,
+    }
   })
+
+  const currentTab = createMemo<SessionTab | undefined>(() => {
+    if (!params.id) return
+
+    const server = ServerConnection.key(serverSDK.server)
+    const direct = tabs.sessionTab(server, params.id)
+
+    if (direct?.type === "session") return direct
+
+    // Child routes can be represented by their root tab, which keeps one panel strip for the family.
+    const context = global.serverCtx(server)
+    const parentID = context?.data.session.get(params.id)?.parentID
+    const ancestor = parentID ? context?.data.session.root(params.id) : undefined
+
+    const parentTab = ancestor
+      ? tabs.sessionTab(server, ancestor)
+      : parentID
+        ? tabs.sessionTab(server, parentID)
+        : undefined
+
+    return parentTab?.type === "session" ? parentTab : undefined
+  })
+
+  const routeRegionKey = createMemo(() => {
+    const tab = routeTab()
+
+    return tab && tabKey(tab)
+  })
+
+  const sideOpened = () => {
+    const tab = currentTab()
+    const key = routeRegionKey()
+
+    return tab ? tabs.region(tab, "side") : key ? (routeRegions[key]?.sideOpened ?? false) : false
+  }
+
+  const setSideOpened = (opened: boolean) => {
+    const tab = currentTab()
+    const key = routeRegionKey()
+
+    if (tab) {
+      tabs.setRegion(tab, "side", opened)
+
+      return
+    }
+
+    if (key) setRouteRegions(key, "sideOpened", opened)
+  }
 
   const panelKey = createMemo(() => {
     const tab = currentTab()
@@ -44,8 +100,8 @@ export const useSessionLayout = () => {
   })
 
   const regions = {
-    sideOpened: () => tabs.region(currentTab(), "side"),
-    setSideOpened: (opened: boolean) => tabs.setRegion(currentTab(), "side", opened),
+    sideOpened,
+    setSideOpened,
     // The bottom pane shows whenever it holds tabs until the user hides it.
     bottomOpened: () => tabs.region(currentTab(), "bottom", true),
     setBottomOpened: (opened: boolean) => tabs.setRegion(currentTab(), "bottom", opened),

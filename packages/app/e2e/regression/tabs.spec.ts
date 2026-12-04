@@ -2449,6 +2449,12 @@ test("the inbox opens sessions without tabs and ignores the tab shortcuts", asyn
   await expectPath(page, sessionHref(b.id))
   await expect(editor).toBeEditable()
 
+  // Inbox sessions intentionally have no shell tab, but the session header must still be able to open its panel.
+  const reviewToggle = page.getByRole("button", { name: "Toggle review", exact: true })
+  await expect(reviewToggle).toHaveAttribute("aria-expanded", "false")
+  await reviewToggle.click()
+  await expect(reviewToggle).toHaveAttribute("aria-expanded", "true")
+
   // ⌘W, ⌥⌘W and ⇧⌘T act on tabs, which the inbox doesn't have.
   await page.keyboard.press("ControlOrMeta+w")
   await page.keyboard.press("ControlOrMeta+Alt+w")
