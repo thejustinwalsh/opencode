@@ -22,6 +22,10 @@ const useSessionKey = () => {
   return { params, sessionKey, workspaceKey }
 }
 
+// Inbox sessions do not have shell tabs, so their side-region state is shared by the layout hooks that render the
+// session and its header toggle instead of being stored in the shell tab registry.
+const [routeRegions, setRouteRegions] = createStore<Record<string, { sideOpened?: boolean }>>({})
+
 export const useSessionLayout = () => {
   const layout = useLayout()
   const tabs = useTabs()
@@ -29,7 +33,6 @@ export const useSessionLayout = () => {
   const serverSDK = useServerSDK()
   const global = useGlobal()
   const location = useWorkspaceLocation()
-  const [routeRegions, setRouteRegions] = createStore<Record<string, { sideOpened?: boolean }>>({})
 
   const routeTab = createMemo<SessionTab | undefined>(() => {
     if (!params.id) return
@@ -86,7 +89,9 @@ export const useSessionLayout = () => {
       return
     }
 
-    if (key) setRouteRegions(key, "sideOpened", opened)
+    if (!key) return
+    if (routeRegions[key]) setRouteRegions(key, "sideOpened", opened)
+    else setRouteRegions(key, { sideOpened: opened })
   }
 
   const panelKey = createMemo(() => {
