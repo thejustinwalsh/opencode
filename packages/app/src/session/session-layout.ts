@@ -33,8 +33,6 @@ export const useSessionLayout = () => {
     return tabs.sessionTab(ServerConnection.key(serverSDK.server), params.id)
   })
 
-  // Inbox sessions do not have shell tabs. Use a route-derived descriptor only for pane state; it is never exposed as
-  // a shell-tab identity or added to the tab list.
   const regionTab = createMemo<SessionTab | undefined>(() => {
     const tab = currentTab()
 

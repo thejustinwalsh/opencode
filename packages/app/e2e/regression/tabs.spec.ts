@@ -2449,7 +2449,6 @@ test("the inbox opens sessions without tabs and ignores the tab shortcuts", asyn
   await expectPath(page, sessionHref(b.id))
   await expect(editor).toBeEditable()
 
-  // Inbox sessions have no shell tab, but the titlebar toggle still uses the persisted route pane state.
   const reviewToggle = page.getByRole("button", { name: "Toggle review", exact: true })
   await expect(reviewToggle).toHaveAttribute("aria-expanded", "false")
   await reviewToggle.click()
