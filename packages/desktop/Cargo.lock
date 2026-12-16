@@ -2165,6 +2165,7 @@ dependencies = [
  "browser-extensions",
  "browser-pane",
  "browser-policy",
+ "bytemuck",
  "crc32fast",
  "flate2",
  "getrandom 0.4.3",

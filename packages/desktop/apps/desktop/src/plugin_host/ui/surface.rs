@@ -196,9 +196,13 @@ fn key_fields(kind: &'static str, ev: &KeyEvent) -> Vec<(&'static str, Data)> {
 
 /// `ui.surface(props, fallback?)`: renders an `Images` handle (including live `UpdateRgba`
 /// surfaces) or `src` with interactive pointer, wheel scroll, and keyboard callbacks.
-pub fn node(a: &mut NodeArgs) -> Result<El, String> {
+pub fn node(a: &mut NodeArgs, shaders: bool) -> Result<El, String> {
     cx::with_app(|app| {
         let plugin = cx::rendering().ok_or("ui.surface draws only while a plugin renders")?;
+        let shader = a.get("shader").is_some();
+        if shader && (a.get("image").is_some() || a.get("src").is_some()) {
+            return Err("ui.surface: shader cannot be combined with image or src".into());
+        }
         let id = match (a.number("image"), a.string("src").map(str::to_owned)) {
             (Some(id), _) => Some(id as u32),
             (None, Some(src)) => Some(load_src(app, &plugin, &src)),
@@ -255,6 +259,21 @@ pub fn node(a: &mut NodeArgs) -> Result<El, String> {
             } else {
                 draw(out, px)
             };
+        }
+        if shader {
+            // Compilation happens after layout. Keep the fallback drawable even on GPU
+            // failure, but never expose controls under an opaque effect. The surface
+            // owns input and accessibility in both cases, not its visual fallback.
+            for child in std::mem::take(&mut a.children) {
+                out = out.child(child.inert().a11y_hidden());
+            }
+            if shaders {
+                #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+                match crate::plugin_host::native::shader::view(a, plugin.clone()) {
+                    Ok(effect) => out = out.child(effect.key("surface-shader").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).transition(Transition::none())),
+                    Err(error) => eprintln!("ui.surface shader ({plugin}): {error}"),
+                }
+            }
         }
         if focusable {
             out = out.focusable(true);

@@ -1,0 +1,7 @@
+id = "lazers-visuals"
+name = "LAZERS · Visuals"
+version = "0.1.0"
+contract = "1.21"
+description = "Radar and Trajectory — native GPU preview"
+entry = "init.js"
+capabilities = ["server-write"]

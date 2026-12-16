@@ -80,6 +80,9 @@ pub fn options(half: Rc<Half>) -> ScriptOptions {
     let strict_props = cfg!(debug_assertions)
         || crate::flag("--plugin-hot")
         || half.tier == crate::plugin_host::Tier::Dev;
+    let shaders = cfg!(all(debug_assertions, not(target_arch = "wasm32")))
+        && half.tier == crate::plugin_host::Tier::Dev
+        && crate::flag("--plugin-shaders");
     let log_half = half.clone();
     let around_half = half.clone();
     let mut options = ScriptOptions::new()
@@ -100,7 +103,7 @@ pub fn options(half: Rc<Half>) -> ScriptOptions {
             console::push(&log_half.id, level, line)
         });
     if kind == Kind::Window {
-        for node in ui::nodes::all() {
+        for node in ui::nodes::all(shaders) {
             options = options.node(node);
         }
     }

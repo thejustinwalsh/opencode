@@ -2346,6 +2346,55 @@ Keyboard event delivered by `ui.surface` (`onKeyDown`, `onKeyUp`).
 | `meta` | `boolean` | Meta (Command on macOS, Super/Win elsewhere) was held. |
 | `mod` | `boolean` | The platform's primary shortcut modifier (Cmd on macOS, Ctrl elsewhere) was held. |
 
+### SurfaceShaderBinding
+
+A named uniform array, sampled texture, or explicit sampler.
+
+`type SurfaceShaderBinding = SurfaceShaderVectors | SurfaceShaderTexture | SurfaceShaderSampler`
+
+### SurfaceShaderVectors
+
+One independently updated uniform array.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. |
+| `type` | `"vec4f"` | Each element is a vec4<f32>. |
+| `count` | `number` | Positive array length, even for a single element. At most 64 vectors across all bindings. |
+| `values` | `number[]` | Exactly count × 4 finite f32 values, in vector order. |
+
+### SurfaceShaderTexture
+
+One isolated, single-mip sampled texture (`texture_2d<f32>`). An unavailable texture shows the surface fallback.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. |
+| `type` | `"texture2d"` | A sampled 2D texture. |
+| `image` | `ImageId` | Plugin-owned FromRgba or an image populated by UpdateRgba. At most 2048 px per side and 4 MiB per image; 16 MiB per window per frame. |
+| `encoding` | `"srgb" \| "data" \| undefined` | Default srgb decodes straight-alpha sRGB RGB channels on sampling. Use data for byte-preserving rgba8unorm; round textureLoad channels times 255 to recover the input bytes. |
+
+### SurfaceShaderSampler
+
+A sampler usable with any sampled texture in the shader.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. |
+| `type` | `"sampler"` | An explicit sampler. |
+| `filter` | `"nearest" \| "linear"` | Minification and magnification filter. |
+| `addressMode` | `"repeat" \| "clamp-to-edge"` | Wrap behavior on both axes. |
+
+### SurfaceShader
+
+Experimental debug-only native preview. Never use untrusted source.
+
+| Field | Type | Description |
+|---|---|---|
+| `source` | `string` | Bundled WGSL defining fn shade(uv: vec2<f32>, size: vec2<f32>, time: f32) -> vec4<f32>. Top-left normalized coordinates, physical pixels, seconds; return opaque sRGB. |
+| `bindings` | `SurfaceShaderBinding[] \| undefined` | Up to eight named bindings total. Keep names, types, vector counts and order stable when changing values, image handles or sampler settings. |
+| `animated` | `boolean \| undefined` | Advance time and request native frames while visible. Default false (time zero). |
+
 ### UiSurfaceProps
 
 `ui.surface` props: an interactive GPU media/framebuffer surface for live `Images.UpdateRgba` streams, simulators, VNC clients, and custom canvases.
@@ -2354,6 +2403,7 @@ Also takes every field of [`UiLayoutProps`](#uilayoutprops).
 
 | Field | Type | Description |
 |---|---|---|
+| `shader` | `SurfaceShader \| undefined` | Instead of image or src: experimental GPU shader. Requires a native debug build, --plugin-shaders and --plugin-dir. The fallback is visual only, even on failure: put the accessible label and input handlers on the surface. |
 | `image` | `ImageId \| undefined` | An image or live surface ID from `Images` (`CreateSurface`, `FromRgba`, `Load`). Since 1.14. |
 | `src` | `string \| undefined` | Instead of `image`: a source loaded via `Images.Load`. Since 1.14. |
 | `fit` | `ImageFit \| undefined` | How the surface fills its box: `contain`, `cover`, or `fill`. Since 1.14. |

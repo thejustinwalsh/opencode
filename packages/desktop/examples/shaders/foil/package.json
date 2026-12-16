@@ -1,0 +1,14 @@
+{
+  "name": "deepseek-foil",
+  "private": true,
+  "type": "commonjs",
+  "main": "./init.js",
+  "scripts": {
+    "extract:slug": "bun ./extract-slug.mjs",
+    "extract:type": "bun ./extract-type.mjs"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "*",
+    "@opencode/ui": "*"
+  }
+}

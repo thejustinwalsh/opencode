@@ -913,7 +913,32 @@
       { "name": "meta", "type": "boolean", "doc": "Meta (Command on macOS, Super/Win elsewhere) was held." },
       { "name": "mod", "type": "boolean", "doc": "The platform's primary shortcut modifier (Cmd on macOS, Ctrl elsewhere) was held." }
     ] },
+    { "name": "SurfaceShaderBinding", "kind": "alias", "type": "SurfaceShaderVectors | SurfaceShaderTexture | SurfaceShaderSampler", "doc": "A named uniform array, sampled texture, or explicit sampler." },
+    { "name": "SurfaceShaderVectors", "kind": "record", "doc": "One independently updated uniform array.", "fields": [
+      { "name": "name", "type": "string", "doc": "Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter." },
+      { "name": "type", "type": "\"vec4f\"", "doc": "Each element is a vec4<f32>." },
+      { "name": "count", "type": "integer", "doc": "Positive array length, even for a single element. At most 64 vectors across all bindings." },
+      { "name": "values", "type": "{ number }", "doc": "Exactly count × 4 finite f32 values, in vector order." }
+    ] },
+    { "name": "SurfaceShaderTexture", "kind": "record", "doc": "One isolated, single-mip sampled texture (`texture_2d<f32>`). An unavailable texture shows the surface fallback.", "fields": [
+      { "name": "name", "type": "string", "doc": "Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter." },
+      { "name": "type", "type": "\"texture2d\"", "doc": "A sampled 2D texture." },
+      { "name": "image", "type": "ImageId", "doc": "Plugin-owned FromRgba or an image populated by UpdateRgba. At most 2048 px per side and 4 MiB per image; 16 MiB per window per frame." },
+      { "name": "encoding", "type": "(\"srgb\" | \"data\")?", "doc": "Default srgb decodes straight-alpha sRGB RGB channels on sampling. Use data for byte-preserving rgba8unorm; round textureLoad channels times 255 to recover the input bytes." }
+    ] },
+    { "name": "SurfaceShaderSampler", "kind": "record", "doc": "A sampler usable with any sampled texture in the shader.", "fields": [
+      { "name": "name", "type": "string", "doc": "Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter." },
+      { "name": "type", "type": "\"sampler\"", "doc": "An explicit sampler." },
+      { "name": "filter", "type": "\"nearest\" | \"linear\"", "doc": "Minification and magnification filter." },
+      { "name": "addressMode", "type": "\"repeat\" | \"clamp-to-edge\"", "doc": "Wrap behavior on both axes." }
+    ] },
+    { "name": "SurfaceShader", "kind": "record", "doc": "Experimental debug-only native preview. Never use untrusted source.", "fields": [
+      { "name": "source", "type": "string", "doc": "Bundled WGSL defining fn shade(uv: vec2<f32>, size: vec2<f32>, time: f32) -> vec4<f32>. Top-left normalized coordinates, physical pixels, seconds; return opaque sRGB." },
+      { "name": "bindings", "type": "{ SurfaceShaderBinding }?", "doc": "Up to eight named bindings total. Keep names, types, vector counts and order stable when changing values, image handles or sampler settings." },
+      { "name": "animated", "type": "boolean?", "doc": "Advance time and request native frames while visible. Default false (time zero)." }
+    ] },
     { "name": "UiSurfaceProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.surface` props: an interactive GPU media/framebuffer surface for live `Images.UpdateRgba` streams, simulators, VNC clients, and custom canvases.", "fields": [
+      { "name": "shader", "type": "SurfaceShader?", "doc": "Instead of image or src: experimental GPU shader. Requires a native debug build, --plugin-shaders and --plugin-dir. The fallback is visual only, even on failure: put the accessible label and input handlers on the surface." },
       { "name": "image", "type": "ImageId?", "since": "1.14", "doc": "An image or live surface ID from `Images` (`CreateSurface`, `FromRgba`, `Load`)." },
       { "name": "src", "type": "string?", "since": "1.14", "doc": "Instead of `image`: a source loaded via `Images.Load`." },
       { "name": "fit", "type": "ImageFit?", "since": "1.14", "doc": "How the surface fills its box: `contain`, `cover`, or `fill`." },

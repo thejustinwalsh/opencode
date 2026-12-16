@@ -1,0 +1,16 @@
+{
+  "events": [
+    { "t": 0.4, "type": "key", "name": "k", "cmd": true },
+    { "t": 0.7, "type": "type", "text": "DeepSeek", "every": 0.035 },
+    { "t": 1.25, "type": "tap", "key": "palette-row-command:deepseek-foil.open" },
+    { "t": 1.8, "type": "move", "x": 825, "y": 687 },
+    { "t": 1.867, "type": "move", "x": 1215, "y": 312 },
+    { "t": 1.933, "type": "move", "x": 830, "y": 675 },
+    { "t": 2, "type": "move", "x": 1195, "y": 324 },
+    { "t": 2.55, "type": "move", "x": 1024, "y": 472 },
+    { "t": 3.15, "type": "tap", "x": 1191, "y": 224 },
+    { "t": 4.4, "type": "key", "name": "p" },
+    { "t": 5.85, "type": "key", "name": "p" },
+    { "t": 6.55, "type": "tap", "key": "js:deepseek-foil:spawn" }
+  ]
+}

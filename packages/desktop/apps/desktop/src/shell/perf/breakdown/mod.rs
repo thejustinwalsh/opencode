@@ -521,6 +521,13 @@ fn collect_plugins(app: &App, seen_bytes: &mut HashSet<usize>) -> [(&'static str
     if let Ok(sweep) = plugins.session_sweep.try_borrow() {
         host_caches = host_caches.saturating_add(sweep.estimated_bytes(seen_bytes));
     }
+    #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+    {
+        let texture_heap = plugins.shared.shader_texture_heap.borrow().upgrade();
+        host_caches = host_caches
+            .saturating_add(crate::plugin_host::native::shader::estimated_bytes())
+            .saturating_add(texture_heap.map_or(0, |heap| heap.get()));
+    }
     host_caches = host_caches.saturating_add(crate::plugin_host::ui::code_node::estimated_bytes());
     let mut plugin_images = 0usize;
     if let Ok(images) = plugins.shared.images.try_borrow() {
