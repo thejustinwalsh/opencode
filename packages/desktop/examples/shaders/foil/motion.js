@@ -6,7 +6,7 @@ const SEAL_Y = -228
 const REST_EPS = 0.00005
 // Absolute offsets from the trigger, not frame counts. Reaching a boundary
 // changes acceleration only; the spring carries position and velocity through.
-const beats = [[0, -0.48], [0.108, 1], [0.253, 0]]
+const beats = [[0, 1], [0.40, 0]]
 const imperceptible = (x, speed) => Math.abs(x) < REST_EPS && Math.abs(speed) < REST_EPS
 
 function spring(decay, frequency, value = 0) {
@@ -37,7 +37,8 @@ function spring(decay, frequency, value = 0) {
 }
 
 function revealSpring() {
-  const flick = spring(17, 20)
+  // Critical damping acts as a two-pole low-pass filter without ringing.
+  const flick = spring(7, 0)
   let age = 0
   let next = beats.length
   return {
@@ -67,8 +68,8 @@ function revealSpring() {
 }
 
 function createMotion(called = false, sweep = 0) {
-  const x = spring(16, 13)
-  const y = spring(16, 13)
+  const x = spring(10, 0)
+  const y = spring(10, 0)
   const reveal = revealSpring()
   const racks = spring(9, 0, Number(called))
   const light = spring(21, 0, sweep)
@@ -98,9 +99,9 @@ function createMotion(called = false, sweep = 0) {
       const r = reveal.value
       const hand = 1 - 0.56*r*r/(0.24+r*r)
       return [
-        0.21*x.value*hand + 0.31*r,
-        -0.16*y.value*hand - 0.038*r,
-        1 - 0.033*r, -4*r,
+        0.16*x.value*hand + 0.20*r - 0.065*(1-racks.value)*light.value,
+        -0.12*y.value*hand - 0.045*r,
+        1 - 0.018*r, -6*r,
         racks.value, light.value, r, 0,
       ]
     },
@@ -110,8 +111,7 @@ function createMotion(called = false, sweep = 0) {
 // Both consumers unproject from the same rendered pose, including the camera
 // push and the vertical lift. Hit testing never uses the unsmoothed pointer.
 const projection = `
-fn projectInverse(q: vec2f) -> vec2f {
-  let pose = controls[0];
+fn projectInverse(q: vec2f, pose: vec4f) -> vec2f {
   let yaw = pose.x;
   let pitch = pose.y;
   let screen = q-vec2f(0,pose.w);

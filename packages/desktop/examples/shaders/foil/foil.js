@@ -111,8 +111,11 @@ fn pelagic(p: vec2f, px: vec2f, aa: f32, light: Light, time: f32) -> vec3f {
     let color = spectrum(returnAngle*24.0+light.tint.r*1.8);
     let caustic = beam(returnAngle,0.18)+0.74*beam(returnAngle+0.39,0.13)
       +(0.22+called*0.63)*beam(returnAngle-0.35,0.19);
-    ink = ink*tone+color*(rim*0.77+caustic*0.78+light.flecks*0.59)
-      +vec3f(0.64,0.82,1)*light.glint*0.29;
+    // Keep the enamel readable at rest. Reveal the foil as the card turns.
+    let tilt = length(controls[0].xy-vec2f(-0.065*controls[1].y,0));
+    let foilGain = 0.025+0.73*max(smoothstep(0.16,0.92,called),smoothstep(0.04,0.18,tilt));
+    ink = ink*tone*(1.20-0.20*foilGain)+color*rim*0.77+foilGain*(color*(caustic*0.72+light.flecks*0.5)
+      +vec3f(0.64,0.82,1)*light.glint*0.29);
     col = mix(col,ink,body);
   }
   col += flare(p-vec2f(342,110),0.34+0.72*light.glint+called*0.94,mix(AQUA,light.tint,0.5));
@@ -124,14 +127,17 @@ fn pelagic(p: vec2f, px: vec2f, aa: f32, light: Light, time: f32) -> vec3f {
   let surfInk = mix(vec3f(0.18,0.30,0.58),light.tint,0.35+0.28*ripple);
   col = mix(col,surfInk+AQUA*edges*0.78,surf);
   col = mix(col,mix(AQUA,light.tint,0.53)*0.71,outline(spray,p,px));
-  return col+light.tint*(0.04*light.broad+0.11*light.glint+0.22*light.flecks);
+  return col+called*light.tint*(0.04*light.broad+0.11*light.glint+0.22*light.flecks);
 }
 
 ${projection}
 
 fn shade(uv: vec2f, size: vec2f, time: f32) -> vec4f {
   let stage = (uv-0.5)*STAGE;
-  let frame = projectInverse(stage);
+  let drift = time*1.18;
+  let pose = controls[0]+controls[1].x*controls[1].y*
+    vec4f(0.032*sin(drift),0.014*cos(drift),0,3.2*sin(drift));
+  let frame = projectInverse(stage,pose);
   let p = frame+CARD*0.5;
   let px = 1.0/max(fwidth(p),vec2f(0.00005));
   // Project each physical pixel onto the card's text axes. The Euclidean
@@ -141,14 +147,13 @@ fn shade(uv: vec2f, size: vec2f, time: f32) -> vec4f {
   let typePx = inverseSqrt(max(dx*dx+dy*dy,vec2f(0.0000000025)));
   let aa = 0.70/max(min(px.x,px.y),0.001);
   let bg = palette[4].rgb;
-  let pose = controls[0];
   let shadePoint = stage-vec2f(-42.0*pose.x,26.0+pose.w+42.0*(1.0-pose.z));
   let shadow = beam(length(shadePoint*vec2f(1,0.72))*pose.z,205.0);
   let fade = vec2f(1)-smoothstep(vec2f(0.27,0.32),vec2f(0.5),abs(uv-0.5));
   let gallery = bg*(1.0-shadow*fade.x*fade.y*0.37);
   let cover = imprint(plate,frame,px,CARD*0.5);
   if cover <= 0.0 { return vec4f(gallery,1); }
-  let light = lighting(p/CARD,p,time,min(px.x,px.y));
+  let light = lighting(p/CARD,p,time,min(px.x,px.y),pose.xy);
   let called = controls[1].x;
   let edge = min(CARD.x*0.5-abs(frame.x),CARD.y*0.5-abs(frame.y));
   let rail = 1.0-smoothstep(12.5,14.0,edge);

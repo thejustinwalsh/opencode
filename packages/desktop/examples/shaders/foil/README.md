@@ -33,8 +33,8 @@ of the executable, fixture, inputs and captures; keep the captures private.
 
 | Inspect | Replay |
 | --- | --- |
-| Idle spectral sweep | Use `replay.json`, compare `--at 2.5` to `--at 3.5`. The geometry holds still; light crosses the rim, lettering and whale. |
-| Pointer reversals and reveal | Use `replay-controls.json` at the default size. The pointer reverses between `1.8s` and `2s` and centers at `2.55s`. The seal triggers the reveal at `3.15s`. Sample consecutive frames across `3.15–3.8s` to see the wind-up, pop and settle. At `6.55s` the Spawn button plays the offline reveal again. |
+| Idle spectral sweep | Use `replay.json`, compare `--at 2.5` to `--at 3.5`. The geometry holds still; light crosses the rim and lettering while the whale stays readable. |
+| Pointer reversals and reveal | Use `replay-controls.json` at the default size. The pointer reverses between `1.8s` and `2s` and centers at `2.55s`. The seal triggers the reveal at `3.15s`. Sample consecutive frames across `3.15–3.8s` to see the tilt, foil sweep and soft return. At `6.55s` the Spawn button plays the offline reveal again. |
 | Pause and resume | The seal focuses the card. The replay presses **P** at `4.4s` and `5.85s`. At `5.4s` and `5.7s` the card should look identical; after resume the light moves again. |
 | Native accessibility | Tab to **Spawn** for the same action as the seal. Focus the card and press **P** to pause or resume. Its accessible name gives the title, edition, serial and power copy. |
 | Still foil and light theme | Add `--reduced-motion --theme light --size 1040x750` to the first command. The shader remains visible without drift or pointer tilt. Spawn remains available. |
