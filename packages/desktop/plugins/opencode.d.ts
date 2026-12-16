@@ -1969,6 +1969,55 @@ interface SurfaceKeyEvent {
     mod: boolean;
 }
 
+/** A named uniform array, sampled texture, or explicit sampler. */
+type SurfaceShaderBinding = SurfaceShaderVectors | SurfaceShaderTexture | SurfaceShaderSampler;
+
+/** One independently updated uniform array. */
+interface SurfaceShaderVectors {
+    /** Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. */
+    name: string;
+    /** Each element is a vec4<f32>. */
+    type: "vec4f";
+    /** Positive array length, even for a single element. At most 64 vectors across all bindings. */
+    count: number;
+    /** Exactly count × 4 finite f32 values, in vector order. */
+    values: number[];
+}
+
+/** One isolated, single-mip sampled texture (`texture_2d<f32>`). An unavailable texture shows the surface fallback. */
+interface SurfaceShaderTexture {
+    /** Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. */
+    name: string;
+    /** A sampled 2D texture. */
+    type: "texture2d";
+    /** Plugin-owned FromRgba or an image populated by UpdateRgba. At most 2048 px per side and 4 MiB per image; 16 MiB per window per frame. */
+    image: ImageId;
+    /** Default srgb decodes straight-alpha sRGB RGB channels on sampling. Use data for byte-preserving rgba8unorm; round textureLoad channels times 255 to recover the input bytes. */
+    encoding?: "srgb" | "data";
+}
+
+/** A sampler usable with any sampled texture in the shader. */
+interface SurfaceShaderSampler {
+    /** Unique WGSL identifier, 1–32 ASCII letters, digits or underscores, starting with a letter. */
+    name: string;
+    /** An explicit sampler. */
+    type: "sampler";
+    /** Minification and magnification filter. */
+    filter: "nearest" | "linear";
+    /** Wrap behavior on both axes. */
+    addressMode: "repeat" | "clamp-to-edge";
+}
+
+/** Experimental debug-only native preview. Never use untrusted source. */
+interface SurfaceShader {
+    /** Bundled WGSL defining fn shade(uv: vec2<f32>, size: vec2<f32>, time: f32) -> vec4<f32>. Top-left normalized coordinates, physical pixels, seconds; return opaque sRGB. */
+    source: string;
+    /** Up to eight named bindings total. Keep names, types, vector counts and order stable when changing values, image handles or sampler settings. */
+    bindings?: SurfaceShaderBinding[];
+    /** Advance time and request native frames while visible. Default false (time zero). */
+    animated?: boolean;
+}
+
 /** `ui.surface` props: an interactive GPU media/framebuffer surface for live `Images.UpdateRgba` streams, simulators, VNC clients, and custom canvases. */
 interface UiSurfaceProps {
     /** Identity among siblings across renders, and the anchor key for popovers and menus. */
@@ -2041,6 +2090,8 @@ interface UiSurfaceProps {
      * @since 1.10
      */
     cursor?: "default" | "pointer" | "text" | "grab" | "grabbing" | "not-allowed" | "move" | "col-resize" | "row-resize" | "ew-resize" | "ns-resize" | "nwse-resize" | "nesw-resize" | "crosshair" | "cell" | "zoom-in" | "zoom-out";
+    /** Instead of image or src: experimental GPU shader. Requires a native debug build, --plugin-shaders and --plugin-dir. The fallback is visual only, even on failure: put the accessible label and input handlers on the surface. */
+    shader?: SurfaceShader;
     /**
      * An image or live surface ID from `Images` (`CreateSurface`, `FromRgba`, `Load`).
      * @since 1.14

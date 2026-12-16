@@ -1,0 +1,7 @@
+{
+  "events": [
+    { "t": 0.4, "type": "key", "name": "k", "cmd": true },
+    { "t": 0.7, "type": "type", "text": "DeepSeek", "every": 0.035 },
+    { "t": 1.25, "type": "tap", "key": "palette-row-command:deepseek-foil.open" }
+  ]
+}

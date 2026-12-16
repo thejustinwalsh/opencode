@@ -1,0 +1,10 @@
+{
+  "name": "lazers-visuals",
+  "private": true,
+  "type": "commonjs",
+  "main": "./init.js",
+  "peerDependencies": {
+    "@opencode/plugin": "*",
+    "@opencode/ui": "*"
+  }
+}

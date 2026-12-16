@@ -18,6 +18,8 @@ pub mod files;
 pub mod icons;
 pub mod open_in;
 pub mod perf;
+#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+pub mod shader;
 pub mod sidebar;
 pub mod terminal;
 pub mod tree;

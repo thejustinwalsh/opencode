@@ -14,7 +14,7 @@ use crate::App;
 use crate::palette::{Pal, kit, pal};
 use crate::plugin_host::{FlyoutEvent, SurfaceScope, bump_for_plugin, bump_scope, cx, flyout, input_changed, key_pressed, native, requests, services, submitted};
 
-pub fn all() -> Vec<HostNode> {
+pub fn all(shaders: bool) -> Vec<HostNode> {
     let mut all = ui_nodes::base_nodes::<App>(
         |id| cx::with_app(|app| crate::keymap::command_chord(app, id)).flatten(),
         |command| cx::with_app(|app| app.catalog().into_iter().find(|c| c.id == command).and_then(|c| c.chord)).flatten(),
@@ -22,7 +22,7 @@ pub fn all() -> Vec<HostNode> {
     all.extend([
         ui_nodes::node("image", services::images::node),
         ui_nodes::node("video", services::video::video_node),
-        ui_nodes::node("surface", super::surface::node),
+        ui_nodes::node("surface", move |a| super::surface::node(a, shaders)),
         ui_nodes::node("shimmer", shimmer),
         ui_nodes::node("switch", switch),
         ui_nodes::node("select", select),

@@ -5,6 +5,10 @@
 
 pub mod load;
 mod trim;
+#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+mod shader_rgba;
+#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+pub use shader_rgba::{ShaderRgba, ShaderRgbaVersion};
 
 use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
@@ -104,8 +108,8 @@ enum StoreState {
     },
 }
 
-/// Whether a live surface upgraded from a non-surface image or changed dimensions since the last
-/// [`Images::poll`], so `Dep::Image` subscribers rebuild once.
+/// Whether image activity needs a host poll: an upgrade or resize, or a content update or
+/// release of a sampled shader input. Only structural changes alter `Dep::Image` stamps.
 #[derive(Default, PartialEq, Eq)]
 enum SurfaceNotify {
     #[default]
@@ -131,7 +135,7 @@ pub struct Images {
     fetched_pending: Arc<AtomicBool>,
     /// Number of `map` entries currently in `Load::Decoding`, avoiding idle full-map scans.
     decoding_count: usize,
-    /// Drained once by `poll()` when `update_rgba` upgrades or resizes a surface.
+    /// Drained once by `poll()` after a surface notification.
     surface_notify: SurfaceNotify,
 }
 
@@ -157,6 +161,8 @@ struct Entry {
     last_used: Cell<u64>,
     last_used_gen: Cell<u64>,
     last_used_at: Cell<rune::time::Instant>,
+    #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+    shader_lease: std::cell::RefCell<std::sync::Weak<()>>,
 }
 
 impl Images {
@@ -382,13 +388,19 @@ impl Images {
                 true
             }
         };
+        #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+        let structural = structural || entry.shader_lease.get_mut().strong_count() != 0;
         if structural {
-            self.surface_notify = SurfaceNotify::Changed;
-            if let StoreState::Started { waker, .. } = &self.state {
-                waker();
-            }
+            self.notify_surface();
         }
         true
+    }
+
+    fn notify_surface(&mut self) {
+        self.surface_notify = SurfaceNotify::Changed;
+        if let StoreState::Started { waker, .. } = &self.state {
+            waker();
+        }
     }
 
     /// Pure read-only dependency stamp for `Dep::Image`: changes on status, dimension, or
@@ -461,6 +473,8 @@ impl Images {
             last_used: Cell::new(now),
             last_used_gen: Cell::new(self.frame_gen.get()),
             last_used_at: Cell::new(rune::time::Instant::now()),
+            #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+            shader_lease: Default::default(),
         });
         self.next
     }
@@ -649,7 +663,11 @@ impl Images {
     }
 
     pub fn remove(&mut self, plugin: &str, id: u32) {
-        if self.entry_for(plugin, id).is_some() {
+        if let Some(_entry) = self.entry_for(plugin, id) {
+            #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+            if _entry.shader_lease.borrow().strong_count() != 0 {
+                self.notify_surface();
+            }
             self.remove_entry(id);
             self.by_source.retain(|_, v| *v != id);
         }

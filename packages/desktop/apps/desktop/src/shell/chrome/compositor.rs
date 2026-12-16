@@ -25,6 +25,8 @@ struct OfficeEnvStamp {
 
 #[derive(Default)]
 pub struct AppCompositor {
+    #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+    shaders: crate::plugin_host::native::shader::Shaders,
     #[cfg(feature = "office")]
     office: crate::office::OfficeCompositor,
     #[cfg(feature = "office")]
@@ -101,6 +103,10 @@ impl rune::Compositor<App> for AppCompositor {
         if self.office.draws_own() {
             return true;
         }
+        #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+        if self.shaders.active() {
+            return true;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if self.egg.draws_own() {
             return true;
@@ -140,10 +146,14 @@ impl rune::Compositor<App> for AppCompositor {
             #[cfg(target_arch = "wasm32")]
             let (egg, egg_blocking) = (false, false);
 
-            if !office && !egg {
+            #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+            let shaders = self.shaders.begin(f);
+            #[cfg(not(all(debug_assertions, not(target_arch = "wasm32"))))]
+            let shaders = false;
+            if !office && !egg && !shaders {
                 return f.draw_ui();
             }
-            if office_clean && !egg_blocking {
+            if office_clean && !egg_blocking && !shaders {
                 f.effects_unchanged();
             }
             let clear = f.rt.clear_color();
@@ -157,7 +167,18 @@ impl rune::Compositor<App> for AppCompositor {
             let pages = &mut self.office;
             #[cfg(not(target_arch = "wasm32"))]
             let egg = &mut self.egg;
+            #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+            let images = shaders.then(|| {
+                rune::Tracked::untracked(&f.rt.state.plugins).shared.images.borrow()
+            });
             f.ui.draw_with(f.encoder, f.target, clear, &mut |pass, site| {
+                #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+                if crate::plugin_host::native::shader::is_mark(site.mark) {
+                    if let Some(images) = &images {
+                        self.shaders.draw(pass, site, queue, device, images);
+                    }
+                    return;
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 if crate::egg::gpu::is_mark(site.mark) {
                     egg.draw(pass, site, queue, device);
@@ -167,6 +188,8 @@ impl rune::Compositor<App> for AppCompositor {
                 #[cfg(feature = "office")]
                 pages.draw(pass, site, queue, device);
             });
+            #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+            self.shaders.finish();
         }
         #[cfg(all(not(feature = "office"), target_arch = "wasm32"))]
         f.draw_ui();
@@ -175,6 +198,10 @@ impl rune::Compositor<App> for AppCompositor {
     fn animating(&self) -> bool {
         #[cfg(feature = "office")]
         if self.office.animating() {
+            return true;
+        }
+        #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+        if self.shaders.animating() {
             return true;
         }
         #[cfg(not(target_arch = "wasm32"))]

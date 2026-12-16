@@ -1,0 +1,5 @@
+id = "shader-sampled"
+name = "Sampled shader"
+version = "0.1.0"
+contract = "1.21"
+entry = "init.js"

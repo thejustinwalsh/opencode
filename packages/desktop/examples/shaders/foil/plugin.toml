@@ -1,0 +1,7 @@
+id = "deepseek-foil"
+name = "Pelagic Archive · DeepSeek"
+version = "0.1.0"
+contract = "1.21"
+description = "A native holographic specimen from the Pelagic Archive"
+entry = "init.js"
+capabilities = ["server-write"]

@@ -665,6 +665,7 @@ pub static UI_SPLIT_PANE_PROPS: PropsSpec = PropsSpec::new("UiSplitPaneProps", S
 
 /// `UiSurfaceProps`.
 pub static UI_SURFACE_PROPS: PropsSpec = PropsSpec::new("UiSurfaceProps", Some(&UI_LAYOUT_PROPS), &[
+    PropSpec::new("shader", PropType::Record("SurfaceShader"), false),
     PropSpec::new("image", PropType::Handle("ImageId"), false),
     PropSpec::new("src", PropType::String, false),
     PropSpec::new("fit", PropType::Enum("ImageFit"), false),
